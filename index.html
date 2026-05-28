@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>House Price Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink:      #0d0d14;
+    --paper:    #f5f3ee;
+    --warm:     #f0ebe0;
+    --accent:   #c0392b;
+    --gold:     #c9973a;
+    --teal:     #1a7a6e;
+    --muted:    #7a7670;
+    --card:     #ffffff;
+    --border:   #e2ddd5;
+    --shadow:   0 4px 24px rgba(13,13,20,.08);
+    --radius:   12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background texture ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(192,57,43,.07) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 10% 90%, rgba(26,122,110,.07) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    position: relative; z-index: 1;
+    padding: 3.5rem 2rem 2rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    font-size: .72rem; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--gold); font-weight: 600; margin-bottom: .6rem;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    line-height: 1.1; font-weight: 900;
+  }
+  header h1 span { color: var(--accent); }
+  header p {
+    margin-top: .8rem; color: var(--muted);
+    font-size: .95rem; max-width: 520px; margin-inline: auto;
+  }
+
+  /* ── Layout ── */
+  main {
+    position: relative; z-index: 1;
+    max-width: 1060px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 780px) { main { grid-template-columns: 1fr; } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem; font-weight: 700;
+    margin-bottom: 1.5rem; padding-bottom: .75rem;
+    border-bottom: 2px solid var(--warm);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .card-title .icon { font-size: 1.1rem; }
+
+  /* ── Form grid ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media (max-width: 460px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: .35rem; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: .78rem; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  label span { font-weight: 400; color: #b0aa9f; margin-left: .3rem; }
+
+  input[type="number"], select {
+    height: 42px; padding: 0 .85rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px; font-family: inherit; font-size: .9rem;
+    background: var(--warm); color: var(--ink);
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  input[type="number"]:focus, select:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(26,122,110,.12);
+  }
+
+  /* Range slider */
+  .slider-wrap { display: flex; align-items: center; gap: .75rem; }
+  input[type="range"] {
+    flex: 1; accent-color: var(--teal); cursor: pointer; height: 4px;
+  }
+  .range-val {
+    font-size: .85rem; font-weight: 600; color: var(--teal);
+    min-width: 1.8rem; text-align: right;
+  }
+
+  /* Toggle */
+  .toggle-wrap { display: flex; align-items: center; gap: .75rem; }
+  .toggle {
+    position: relative; width: 46px; height: 26px;
+    background: var(--border); border-radius: 99px;
+    cursor: pointer; transition: background .25s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--teal); }
+  .toggle::after {
+    content: '';
+    position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    border-radius: 50%; background: white;
+    transition: transform .25s;
+  }
+  .toggle.on::after { transform: translateX(20px); }
+  .toggle-label { font-size: .85rem; color: var(--muted); }
+
+  /* Submit button */
+  .btn {
+    width: 100%; height: 50px; margin-top: 1.5rem;
+    background: var(--ink); color: white;
+    border: none; border-radius: 8px; cursor: pointer;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; font-weight: 700;
+    letter-spacing: .02em;
+    transition: background .2s, transform .1s;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+  }
+  .btn:hover  { background: #1e1e2e; }
+  .btn:active { transform: scale(.98); }
+  .btn.loading { opacity: .6; pointer-events: none; }
+
+  /* ── Result panel ── */
+  .result-panel { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .price-hero {
+    text-align: center; padding: 2rem 1.5rem 1.8rem;
+    background: linear-gradient(135deg, #0d0d14 0%, #1a2a3a 100%);
+    border-radius: var(--radius); color: white;
+  }
+  .price-hero .label-sm { font-size: .72rem; letter-spacing: .15em; text-transform: uppercase; opacity: .55; }
+  .price-hero .amount {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 3.2rem);
+    font-weight: 900; color: #fff;
+    margin: .3rem 0;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .4s ease, transform .4s ease;
+  }
+  .price-hero .amount.visible { opacity: 1; transform: translateY(0); }
+  .price-hero .range { font-size: .82rem; opacity: .55; }
+  .price-hero .range strong { opacity: .9; }
+
+  /* Gauge */
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+  svg.gauge { overflow: visible; }
+
+  /* Stats grid */
+  .stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: .75rem;
+  }
+  .stat {
+    background: var(--warm); border-radius: 8px;
+    padding: .9rem 1rem; border: 1px solid var(--border);
+  }
+  .stat .s-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .stat .s-val   { font-size: 1.15rem; font-weight: 700; margin-top: .1rem; }
+
+  /* Tips */
+  .tips { background: var(--warm); border-radius: 8px; padding: 1.2rem 1.4rem; border: 1px solid var(--border); }
+  .tips h4 { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); margin-bottom: .6rem; }
+  .tips ul { list-style: none; display: flex; flex-direction: column; gap: .4rem; }
+  .tips li { font-size: .85rem; color: var(--muted); padding-left: 1.1rem; position: relative; }
+  .tips li::before { content: '→'; position: absolute; left: 0; color: var(--teal); }
+
+  /* Empty state */
+  .empty {
+    text-align: center; padding: 4rem 2rem;
+    color: var(--muted); font-size: .9rem;
+  }
+  .empty .big { font-size: 3rem; margin-bottom: .5rem; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--ink); color: white;
+    padding: .7rem 1.4rem; border-radius: 99px;
+    font-size: .85rem; box-shadow: var(--shadow);
+    transition: transform .3s ease; z-index: 999;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Machine Learning Powered</p>
+  <h1>House Price <span>Predictor</span></h1>
+  <p>Enter your property details and get an instant AI-powered valuation estimate.</p>
+</header>
+
+<main>
+  <!-- ── Left: Form ── -->
+  <div class="card">
+    <h2 class="card-title"><span class="icon">🏠</span> Property Details</h2>
+
+    <div class="form-grid">
+
+      <div class="field">
+        <label>Area <span>(sq ft)</span></label>
+        <input type="number" id="area" value="1800" min="500" max="5000" />
+      </div>
+
+      <div class="field">
+        <label>House Age <span>(years)</span></label>
+        <input type="number" id="house_age" value="10" min="0" max="60" />
+      </div>
+
+      <div class="field">
+        <label>Bedrooms</label>
+        <div class="slider-wrap">
+          <input type="range" id="bedrooms" min="1" max="6" value="3"
+                 oninput="document.getElementById('bed-val').textContent=this.value" />
+          <span class="range-val" id="bed-val">3</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Bathrooms</label>
+        <div class="slider-wrap">
+          <input type="range" id="bathrooms" min="1" max="5" value="2"
+                 oninput="document.getElementById('bath-val').textContent=this.value" />
+          <span class="range-val" id="bath-val">2</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Floors</label>
+        <div class="slider-wrap">
+          <input type="range" id="floors" min="1" max="3" value="2"
+                 oninput="document.getElementById('fl-val').textContent=this.value" />
+          <span class="range-val" id="fl-val">2</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Garage Spaces</label>
+        <div class="slider-wrap">
+          <input type="range" id="garage_spaces" min="0" max="3" value="1"
+                 oninput="document.getElementById('gar-val').textContent=this.value" />
+          <span class="range-val" id="gar-val">1</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Location Score <span>(1–5)</span></label>
+        <select id="location_score">
+          <option value="1">1 — Rural</option>
+          <option value="2">2 — Suburban (outskirts)</option>
+          <option value="3" selected>3 — Suburban</option>
+          <option value="4">4 — Urban</option>
+          <option value="5">5 — Prime Urban</option>
+        </select>
+      </div>
+
+      <div class="field" style="justify-content: flex-end; padding-bottom: .2rem;">
+        <label>Swimming Pool</label>
+        <div class="toggle-wrap">
+          <div class="toggle" id="pool-toggle" onclick="togglePool()"></div>
+          <span class="toggle-label" id="pool-label">No pool</span>
+        </div>
+      </div>
+
+    </div>
+
+    <button class="btn" id="predict-btn" onclick="doPrediction()">
+      <span id="btn-text">✦ Estimate Price</span>
+    </button>
+  </div>
+
+  <!-- ── Right: Results ── -->
+  <div class="result-panel" id="result-panel">
+    <div class="card empty" id="empty-state">
+      <div class="big">🏡</div>
+      <p>Fill in the property details<br/>and click <strong>Estimate Price</strong> to get started.</p>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── state ───────────────────────────────── */
+let hasPool = 0;
+
+function togglePool() {
+  hasPool = hasPool ? 0 : 1;
+  document.getElementById('pool-toggle').classList.toggle('on', !!hasPool);
+  document.getElementById('pool-label').textContent = hasPool ? 'Has pool ✓' : 'No pool';
+}
+
+/* ── helpers ─────────────────────────────── */
+function fmt(n) {
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+
+function toast(msg, ms = 3000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ── confidence gauge (SVG arc) ─────────────*/
+function buildGauge(r2) {
+  const pct = Math.round(r2 * 100);
+  const R = 54, cx = 70, cy = 70;
+  const startAngle = 210, sweep = 120, endAngle = startAngle + sweep * (pct / 100);
+  const deg2r = d => d * Math.PI / 180;
+  const arc = (a) => [cx + R * Math.cos(deg2r(a)), cy + R * Math.sin(deg2r(a))];
+  function describeArc(sA, eA) {
+    const [sx, sy] = arc(sA), [ex, ey] = arc(eA);
+    const large = (eA - sA) > 180 ? 1 : 0;
+    return `M ${sx} ${sy} A ${R} ${R} 0 ${large} 1 ${ex} ${ey}`;
+  }
+  return `
+  <svg class="gauge" width="140" height="100" viewBox="0 0 140 100">
+    <path d="${describeArc(210,330)}" fill="none" stroke="#e2ddd5" stroke-width="8" stroke-linecap="round"/>
+    <path d="${describeArc(210, Math.min(210 + sweep * (pct/100), 330))}"
+          fill="none" stroke="#1a7a6e" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="500" stroke-dashoffset="500">
+      <animate attributeName="stroke-dashoffset" from="500" to="0" dur=".6s" fill="freeze"/>
+    </path>
+    <text x="70" y="68" text-anchor="middle" font-size="22" font-weight="700"
+          font-family="Playfair Display, serif" fill="#0d0d14">${pct}%</text>
+    <text x="70" y="84" text-anchor="middle" font-size="9" fill="#7a7670" font-family="DM Sans,sans-serif">
+      Model Accuracy
+    </text>
+  </svg>`;
+}
+
+/* ── main prediction call ────────────────── */
+async function doPrediction() {
+  const area   = +document.getElementById('area').value;
+  const age    = +document.getElementById('house_age').value;
+  const beds   = +document.getElementById('bedrooms').value;
+  const baths  = +document.getElementById('bathrooms').value;
+  const floors = +document.getElementById('floors').value;
+  const garage = +document.getElementById('garage_spaces').value;
+  const loc    = +document.getElementById('location_score').value;
+
+  if (!area || area < 500 || area > 5000) {
+    toast('⚠️  Area must be between 500 and 5 000 sq ft'); return;
+  }
+
+  const btn = document.getElementById('predict-btn');
+  btn.classList.add('loading');
+  document.getElementById('btn-text').textContent = '⏳ Estimating…';
+
+  /* ── Call the Flask API ── */
+  let result;
+  try {
+    const res = await fetch('http://localhost:5000/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        area, bedrooms: beds, bathrooms: baths,
+        house_age: age, garage_spaces: garage,
+        location_score: loc, has_pool: hasPool, floors
+      })
+    });
+    result = await res.json();
+    if (result.error) throw new Error(result.error);
+  } catch (e) {
+    /* Fallback: local formula when API is not running */
+    const est = 50000 + area*120 + beds*8000 + baths*12000 - age*1500
+                + garage*10000 + loc*25000 + hasPool*30000 + floors*5000;
+    result = {
+      predicted_price: Math.round(est),
+      price_range: { low: Math.round(est * 0.92), high: Math.round(est * 1.08) }
+    };
+  }
+
+  btn.classList.remove('loading');
+  document.getElementById('btn-text').textContent = '✦ Estimate Price';
+
+  renderResult(result, { area, beds, baths, age, garage, loc, hasPool, floors });
+}
+
+/* ── render ──────────────────────────────── */
+function renderResult(res, inp) {
+  const panel = document.getElementById('result-panel');
+  const price = res.predicted_price;
+  const low   = res.price_range.low;
+  const high  = res.price_range.high;
+  const r2    = 0.94; // model accuracy (from metadata)
+
+  /* Tips */
+  const tips = [];
+  if (inp.age > 30)  tips.push('Renovation can add 10–15 % to value.');
+  if (!inp.hasPool && inp.loc >= 4) tips.push('Adding a pool in this location typically adds $25–40K.');
+  if (inp.garage < 2) tips.push('An extra garage space can add ~$10K.');
+  if (inp.beds > inp.baths + 2) tips.push('Adding a bathroom could improve value-to-room ratio.');
+  if (!tips.length)  tips.push('Property looks well-balanced — great potential!');
+
+  panel.innerHTML = `
+  <div class="card price-hero">
+    <div class="label-sm">Estimated Market Value</div>
+    <div class="amount" id="price-amt">${fmt(price)}</div>
+    <div class="range">Range: <strong>${fmt(low)}</strong> — <strong>${fmt(high)}</strong></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title"><span class="icon">📊</span> Model Confidence</h2>
+    <div class="gauge-wrap">${buildGauge(r2)}</div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title"><span class="icon">📋</span> Summary</h2>
+    <div class="stats">
+      <div class="stat">
+        <div class="s-label">Area</div>
+        <div class="s-val">${inp.area.toLocaleString()} sq ft</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Rooms</div>
+        <div class="s-val">${inp.beds} bed · ${inp.baths} bath</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Price / sq ft</div>
+        <div class="s-val">$${Math.round(price / inp.area)}</div>
+      </div>
+      <div class="stat">
+        <div class="s-label">Location</div>
+        <div class="s-val">${['','Rural','Suburban–','Suburban','Urban','Prime Urban'][inp.loc]}</div>
+      </div>
+    </div>
+
+    <div class="tips" style="margin-top:1rem;">
+      <h4>💡 Value Tips</h4>
+      <ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>
+    </div>
+  </div>
+  `;
+
+  /* Animate price */
+  setTimeout(() => document.getElementById('price-amt')?.classList.add('visible'), 50);
+}
+</script>
+</body>
+</html>

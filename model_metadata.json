@@ -1,0 +1,27 @@
+{
+  "metrics": {
+    "r2": 0.9854,
+    "mae": 15697.34,
+    "rmse": 19647.64
+  },
+  "feature_importance": {
+    "area": 0.9012,
+    "bedrooms": 0.0063,
+    "bathrooms": 0.0064,
+    "house_age": 0.0294,
+    "garage_spaces": 0.004,
+    "location_score": 0.0457,
+    "has_pool": 0.0065,
+    "floors": 0.0006
+  },
+  "features": [
+    "area",
+    "bedrooms",
+    "bathrooms",
+    "house_age",
+    "garage_spaces",
+    "location_score",
+    "has_pool",
+    "floors"
+  ]
+}
